@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EVRC Coupon Booking</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f3f5f8; margin: 0; padding: 16px; color: #1f2937; }
+    .card { max-width: 680px; margin: 0 auto; background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+    .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid #e5e7eb; padding-bottom: 12px; margin-bottom: 16px; }
+    .badge { background: #eef2ff; color: #1d4ed8; padding: 6px 10px; border-radius: 8px; font-weight: 700; font-size: 13px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    input, select { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
+    .btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    button, a.wa-btn { border: none; border-radius: 8px; padding: 12px 16px; font-size: 14px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+    .primary { background: #16a34a; color: #fff; flex: 1; min-width: 220px; }
+    .wa-btn { background: #0f766e; color: #fff; }
+    .secondary { background: #e2e8f0; color: #0f172a; }
+    .status { margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-size: 13px; display: none; }
+    .ok { display: block; background: #dcfce7; color: #166534; }
+    .err { display: block; background: #fee2e2; color: #991b1b; }
+    details { margin-top: 16px; background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0; }
+    .list { margin-top: 16px; }
+    .item { border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px; margin-bottom: 8px; font-size: 13px; background: #fafafa; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="top">
+      <div>
+        <h2 style="margin:0;">E.V. Repairing Centre Pvt.Ltd.</h2>
+        <div style="font-size:13px;color:#4b5563;">Bardibas - Gauridada | Service Booking (सेवा बुकिङ)</div>
+      </div>
+      <div class="badge" id="serialBadge">Coupon Serial: EVRC-001</div>
+    </div>
+
+    <form id="bookingForm">
+      <div class="grid">
+        <div>
+          <label for="model">Vehicle Model / गाडीको मोडेल *</label>
+          <select id="model" required>
+            <option value="">Select / छान्नुहोस्</option>
+            <option value="Kinglong">Kinglong / किङलङ</option>
+            <option value="KYC">KYC</option>
+            <option value="Naveco">Naveco</option>
+            <option value="Joylong">Joylong</option>
+            <option value="DFSK">DFSK</option>
+            <option value="NEOSEA">NEOSEA</option>
+            <option value="Roots Naveo">Roots Naveo</option>
+            <option value="SRM">SRM</option>
+            <option value="Chery">Chery</option>
+            <option value="Tata Winger">Tata Winger</option>
+            <option value="Other EV">Other / अन्य</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="vehicleNo">Vehicle Number / गाडी नम्बर *</label>
+          <input id="vehicleNo" type="text" placeholder="e.g. Madhesh 01-001 Kha 1234" required />
+        </div>
+
+        <div>
+          <label for="driverName">Sauji (Owner) or Driver Name / नाम *</label>
+          <input id="driverName" type="text" placeholder="Name / नाम" required />
+        </div>
+
+        <div>
+          <label for="phone">Contact Number / सम्पर्क नम्बर *</label>
+          <input id="phone" type="tel" placeholder="e.g. 98XXXXXXXX" required />
+        </div>
+
+        <div>
+          <label for="date">Date / मिति *</label>
+          <input id="date" type="date" required />
+        </div>
+
+        <div>
+          <label for="time">Time / समय *</label>
+          <input id="time" type="time" required />
+        </div>
+      </div>
+
+      <div class="btns">
+        <button type="submit" class="primary">Submit &amp; Send Booking / बुकिङ पठाउनुहोस्</button>
+        <a id="directWaLink" class="wa-btn" href="#" target="_blank" rel="noopener" style="display:none;">Open WhatsApp</a>
+        <button type="button" class="secondary" id="clearBtn">Clear Box</button>
+      </div>
+    </form>
+
+    <div id="statusBox" class="status"></div>
+
+    <details>
+      <summary style="cursor:pointer;font-weight:700;">Optional: Firebase Realtime Database URL (Sync)</summary>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+        <input id="fbUrl" type="url" placeholder="https://your-project-default-rtdb.firebaseio.com" style="flex:1;min-width:220px;" />
+        <button type="button" class="secondary" id="saveFbBtn">Save URL</button>
+      </div>
+    </details>
+
+    <div class="list">
+      <h3 style="margin:0 0 8px 0;font-size:15px;">Saved Bookings (Local)</h3>
+      <div id="bookingsList"></div>
+    </div>
+  </div>
+
+  <script>
+    const WHATSAPP_NUMBER = "9779801538119";
+    const STORAGE_KEY = "evrc_bookings_v1";
+    const SERIAL_KEY = "evrc_serial_v1";
+    const FB_KEY = "evrc_fb_url_v1";
+
+    const form = document.getElementById("bookingForm");
+    const serialBadge = document.getElementById("serialBadge");
+    const statusBox = document.getElementById("statusBox");
+    const directWaLink = document.getElementById("directWaLink");
+    const bookingsList = document.getElementById("bookingsList");
+    const fbInput = document.getElementById("fbUrl");
+
+    function getSerialNumber() {
+      const n = parseInt(localStorage.getItem(SERIAL_KEY) || "1", 10);
+      return Number.isFinite(n) && n > 0 ? n : 1;
+    }
+
+    function formatSerial(n) {
+      return "EVRC-" + String(n).padStart(3, "0");
+    }
+
+    function showStatus(msg, isError = false) {
+      statusBox.textContent = msg;
+      statusBox.className = "status " + (isError ? "err" : "ok");
+    }
+
+    function getBookings() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function renderBookings() {
+      const items = getBookings();
+      if (!items.length) {
+        bookingsList.innerHTML = '<div style="color:#6b7280;font-size:13px;">No saved bookings yet.</div>';
+        return;
+      }
+      bookingsList.innerHTML = items.slice(0, 10).map((b) =>
+        `<div class="item"><strong>${b.serial}</strong> | ${b.model} | ${b.vehicleNo}<br>${b.driverName} (${b.phone}) — ${b.date} ${b.time}</div>`
+      ).join("");
+    }
+
+    function buildWhatsAppUrl(booking) {
+      const text = [
+        "E.V. Repairing Centre Pvt.Ltd. - Booking",
+        `Serial: ${booking.serial}`,
+        `Model: ${booking.model}`,
+        `Vehicle No: ${booking.vehicleNo}`,
+        `Name: ${booking.driverName}`,
+        `Phone: ${booking.phone}`,
+        `Date: ${booking.date}`,
+        `Time: ${booking.time}`
+      ].join("\n");
+      return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+    }
+
+    async function tryFirebaseSync(booking) {
+      const rawUrl = (localStorage.getItem(FB_KEY) || "").trim();
+      if (!rawUrl || !rawUrl.startsWith("https://")) return;
+      const endpoint = rawUrl.replace(/\/+$/, "") + "/bookings.json";
+      try {
+        await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(booking)
+        });
+      } catch {
+        // Ignore network/rule error so local save and WhatsApp still work
+      }
+    }
+
+    // Init
+    serialBadge.textContent = "Coupon Serial: " + formatSerial(getSerialNumber());
+    fbInput.value = localStorage.getItem(FB_KEY) || "";
+    renderBookings();
+
+    document.getElementById("saveFbBtn").addEventListener("click", () => {
+      localStorage.setItem(FB_KEY, fbInput.value.trim());
+      showStatus("Firebase URL saved locally.");
+    });
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      form.reset();
+      statusBox.style.display = "none";
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const serialNum = getSerialNumber();
+      const booking = {
+        serial: formatSerial(serialNum),
+        model: document.getElementById("model").value.trim(),
+        vehicleNo: document.getElementById("vehicleNo").value.trim(),
+        driverName: document.getElementById("driverName").value.trim(),
+        phone: document.getElementById("phone").value.trim(),
+        date: document.getElementById("date").value,
+        time: document.getElementById("time").value,
+        createdAt: new Date().toISOString()
+      };
+
+      const items = getBookings();
+      items.unshift(booking);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      localStorage.setItem(SERIAL_KEY, String(serialNum + 1));
+
+      serialBadge.textContent = "Coupon Serial: " + formatSerial(getSerialNumber());
+      renderBookings();
+
+      const waUrl = buildWhatsAppUrl(booking);
+      directWaLink.href = waUrl;
+      directWaLink.style.display = "inline-flex";
+
+      await tryFirebaseSync(booking);
+
+      const opened = window.open(waUrl, "_blank", "noopener");
+      if (opened) {
+        showStatus(`Saved ${booking.serial} locally and opened WhatsApp. Tap Send inside WhatsApp.`);
+      } else {
+        showStatus(`Saved ${booking.serial} locally. Popup was blocked — click "Open WhatsApp" button.`, true);
+      }
+    });
+  </script>
+</body>
+</html>
